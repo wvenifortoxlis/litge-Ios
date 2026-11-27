@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using CommunityToolkit.Maui.Behaviors;
 using LitGe.Lib.Services;
@@ -9,6 +9,9 @@ namespace LitGe
 {
     public partial class AppShell : Shell
     {
+        private static bool _routesRegistered;
+        private bool _statusBarConfigured;
+
         [Obsolete]
         public AppShell()
         {
@@ -16,16 +19,37 @@ namespace LitGe
 
             BindingContext = this;
 
-            Routing.RegisterRoute(nameof(Authenticator), typeof(Authenticator));
-            Routing.RegisterRoute(nameof(NoInternetRealm), typeof(NoInternetRealm));
+            if (!_routesRegistered)
+            {
+                _routesRegistered = true;
+                Routing.RegisterRoute(nameof(Authenticator), typeof(Authenticator));
+                Routing.RegisterRoute(nameof(NoInternetRealm), typeof(NoInternetRealm));
+            }
 
-            Behaviors.Add(
-                new StatusBarBehavior
-                {
-                    StatusBarStyle = CommunityToolkit.Maui.Core.StatusBarStyle.LightContent,
-                    StatusBarColor = Colors.Black,
-                }
-            );
+            Loaded += OnAppShellLoaded;
+        }
+
+        private void OnAppShellLoaded(object? sender, EventArgs e)
+        {
+            if (_statusBarConfigured)
+                return;
+
+            _statusBarConfigured = true;
+
+            try
+            {
+                Behaviors.Add(
+                    new StatusBarBehavior
+                    {
+                        StatusBarStyle = CommunityToolkit.Maui.Core.StatusBarStyle.LightContent,
+                        StatusBarColor = Colors.Black,
+                    }
+                );
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"AppShell StatusBarBehavior setup skipped: {ex.Message}");
+            }
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using System.Timers;
+using System.Timers;
 using CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Core;
 using LitGe.Lib;
@@ -33,9 +33,13 @@ namespace LitGe
                 }
             }
 
-            MainPage = new AppShell();
             // ConnectivityChanged subscription is fine in constructor
             Connectivity.Current.ConnectivityChanged += Current_ConnectivityChanged;
+        }
+
+        protected override Window CreateWindow(IActivationState? activationState)
+        {
+            return new Window(new AppShell());
         }
 
         protected override void OnStart()

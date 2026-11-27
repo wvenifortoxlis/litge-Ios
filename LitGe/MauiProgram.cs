@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using CommunityToolkit.Maui;
 using LitGe.Lib;
 using LitGe.Lib.ResourceManager;
@@ -77,10 +77,10 @@ namespace LitGe
             );
             */
 
-            builder.Services.AddSingleton<MainPage>();
-            builder.Services.AddSingleton<Authenticator>();
-            builder.Services.AddSingleton<LoginPage>();
-            builder.Services.AddSingleton<BooksPage>();
+            builder.Services.AddTransient<MainPage>();
+            builder.Services.AddTransient<Authenticator>();
+            builder.Services.AddTransient<LoginPage>();
+            builder.Services.AddTransient<BooksPage>();
 
             //builder.Services.AddSingleton<IDebugAdapter, DebugAdapter>();
             //builder.Services.AddSingleton<ITelegramAdapter>(

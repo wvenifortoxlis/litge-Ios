@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Maui.Alerts;
+using CommunityToolkit.Maui.Alerts;
 using CommunityToolkit.Maui.Core;
 using LitGe.Lib.Services;
 using System.ComponentModel;
@@ -47,20 +47,32 @@ namespace LitGe.Pages
 
         public Command ThemeCommand => new Command(async () =>
         {
-            IToast toast = Toast.Make("დაელოდეთ განახლებას", ToastDuration.Short);
-            await toast.Show();
+            try
+            {
+                IToast toast = Toast.Make("დაელოდეთ განახლებას", ToastDuration.Short);
+                await toast.Show();
+            }
+            catch { }
         });
 
         public Command PersonalInformationCommand => new Command(async () =>
         {
-            IToast toast = Toast.Make("დაელოდეთ განახლებას", ToastDuration.Short);
-            await toast.Show();
+            try
+            {
+                IToast toast = Toast.Make("დაელოდეთ განახლებას", ToastDuration.Short);
+                await toast.Show();
+            }
+            catch { }
         });
 
         public Command ChangePasswordCommand => new Command(async () =>
         {
-            IToast toast = Toast.Make("დაელოდეთ განახლებას", ToastDuration.Short);
-            await toast.Show();
+            try
+            {
+                IToast toast = Toast.Make("დაელოდეთ განახლებას", ToastDuration.Short);
+                await toast.Show();
+            }
+            catch { }
         });
 
         public event PropertyChangedEventHandler? PropertyChanged;

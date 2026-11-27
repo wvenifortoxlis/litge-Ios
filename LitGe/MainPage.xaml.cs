@@ -23,42 +23,45 @@ namespace LitGe
         {
             InitializeComponent();
 
-            DeviceDisplay.MainDisplayInfoChanged += async (sender, args) =>
+            DeviceDisplay.MainDisplayInfoChanged += (sender, args) =>
             {
-                DisplayOrientation orientation = args.DisplayInfo.Orientation;
-
-                CancellationTokenSource cts = new();
-                ToastDuration td = ToastDuration.Short;
-
-                if (orientation == DisplayOrientation.Landscape)
+                try
                 {
-                    IToast toast = Toast.Make("Landscape", td, 16);
+                    DisplayOrientation orientation = args.DisplayInfo.Orientation;
 
-                    MessagingCenter.Send<MainPage, SCREEN_DISPLAY>(
-                        this,
-                        nameof(SCREEN_DISPLAY),
-                        SCREEN_DISPLAY.Landscape
-                    );
-
-                    await toast.Show(cts.Token);
+                    if (orientation == DisplayOrientation.Landscape)
+                    {
+                        MessagingCenter.Send<MainPage, SCREEN_DISPLAY>(
+                            this,
+                            nameof(SCREEN_DISPLAY),
+                            SCREEN_DISPLAY.Landscape
+                        );
+                    }
+                    else if (orientation == DisplayOrientation.Portrait)
+                    {
+                        MessagingCenter.Send<MainPage, SCREEN_DISPLAY>(
+                            this,
+                            nameof(SCREEN_DISPLAY),
+                            SCREEN_DISPLAY.Portrait
+                        );
+                    }
                 }
-                else if (orientation == DisplayOrientation.Portrait)
+                catch (Exception ex)
                 {
-                    IToast toast = Toast.Make("Portrait", td, 16);
-
-                    MessagingCenter.Send<MainPage, SCREEN_DISPLAY>(
-                        this,
-                        nameof(SCREEN_DISPLAY),
-                        SCREEN_DISPLAY.Portrait
-                    );
-
-                    await toast.Show(cts.Token);
+                    Debug.WriteLine($"MainDisplayInfoChanged handling failed: {ex.Message}");
                 }
             };
             ResourceManager = resourceManager;
             resourceManager.StatusBarChangeRequestEvent += (sender, args) =>
             {
-                Behaviors.Add(args.NewBehavior);
+                try
+                {
+                    Behaviors.Add(args.NewBehavior);
+                }
+                catch (Exception ex)
+                {
+                    Debug.WriteLine($"StatusBarChangeRequestEvent failed: {ex.Message}");
+                }
             };
         }
 

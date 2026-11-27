@@ -26,7 +26,7 @@ namespace LitGe.Pages
 
             try
             {
-                using (_loadingService.Show())
+                await _loadingService.Show();
                 {
                     Http http = new();
                     SessionManagement sessionManagement = new();

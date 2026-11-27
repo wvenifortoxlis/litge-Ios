@@ -17,7 +17,7 @@
                 <Image Source="main_text.svg" />
             </VerticalStackLayout>
         </Grid>
-        <Grid Grid.Row="2">
+        <Grid Grid.Row="1">
             <VerticalStackLayout Spacing="30">
                 <Button
                     Margin="30,0"

@@ -112,7 +112,10 @@ namespace LitGe.Pages
             //}
             _continue = @continue;
             _backButtonDisabled = backButtonDisabled;
-            Shell.Current.Navigating += Current_Navigating;
+            if (Shell.Current != null)
+            {
+                Shell.Current.Navigating += Current_Navigating;
+            }
 
             // V18.1: Reactive Resize Trigger - Ensures population as soon as UI is ready
             MainContent.SizeChanged += (s, e) =>
@@ -164,6 +167,10 @@ namespace LitGe.Pages
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
+            if (Shell.Current != null)
+            {
+                Shell.Current.Navigating -= Current_Navigating;
+            }
             _cts?.Cancel();
             _cts?.Dispose();
             _cts = null;
@@ -238,7 +245,14 @@ namespace LitGe.Pages
 
             if (changeStatusBar)
             {
-                PageStatusBar.StatusBarColor = bc;
+                try
+                {
+                    PageStatusBar.StatusBarColor = bc;
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"StatusBarColor update skipped: {ex.Message}");
+                }
 
 #if ANDROID
                 var activity = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity;
@@ -997,7 +1011,11 @@ namespace LitGe.Pages
 
             if (TopOverlay.IsVisible && BottomOverlay.IsVisible)
             {
-                PageStatusBar.StatusBarColor = ColorBeforeTap;
+                try
+                {
+                    PageStatusBar.StatusBarColor = ColorBeforeTap;
+                }
+                catch { }
 
 #if ANDROID
                 var activity = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity;
@@ -1031,7 +1049,11 @@ namespace LitGe.Pages
                 BottomOverlay.IsVisible = true;
 
                 ColorBeforeTap = (Color)((App)Application.Current).Resources["StatusBarColor"];
-                PageStatusBar.StatusBarColor = Color.FromArgb("#31363C");
+                try
+                {
+                    PageStatusBar.StatusBarColor = Color.FromArgb("#31363C");
+                }
+                catch { }
 
 #if ANDROID
                 var activity = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity;
@@ -1734,7 +1756,10 @@ namespace LitGe.Pages
                 // CRITICAL: Wait for metadata to be processed before showing the list
                 await MetadataTask;
 
-                if (Application.Current == null || Application.Current.MainPage == null)
+                Page? hostPage = Shell.Current
+                    ?? Application.Current?.Windows.FirstOrDefault()?.Page
+                    ?? Application.Current?.MainPage;
+                if (hostPage == null)
                     return;
 
                 if (TotalAudioChapters == null || ChapterNames == null) {
@@ -1790,7 +1815,7 @@ namespace LitGe.Pages
                     downloadAllAction: () => DownloadAllChapterCommand.Execute(this)
                 );
 
-                Application.Current.MainPage.ShowPopup(popup);
+                hostPage.ShowPopup(popup);
                 } catch (Exception ex) {
                     System.Diagnostics.Debug.WriteLine($"DEBUG_POPUP: Pop-up error: {ex.Message}");
                     this.LastError = "Popup Issue";
@@ -1857,7 +1882,10 @@ namespace LitGe.Pages
         public ICommand DownloadAllChapterCommand =>
             new Command(() =>
             {
-                if (Application.Current == null || Application.Current.MainPage == null)
+                Page? hostPage = Shell.Current
+                    ?? Application.Current?.Windows.FirstOrDefault()?.Page
+                    ?? Application.Current?.MainPage;
+                if (hostPage == null)
                     return;
 
                 // 1 chapter ~ 6_897_997 b
@@ -1865,9 +1893,16 @@ namespace LitGe.Pages
                 float mbsApproximated =
                     (TotalAudioChapters.Length - AvailableAudioChapters.Length) * 6.9f;
 
-                Application.Current.MainPage.ShowPopup(
-                    new DownloadChaptersPopup(() => Task.Run(DownloadAllChapter), mbsApproximated)
-                );
+                try
+                {
+                    hostPage.ShowPopup(
+                        new DownloadChaptersPopup(() => Task.Run(DownloadAllChapter), mbsApproximated)
+                    );
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"DEBUG_POPUP: DownloadAll popup error: {ex.Message}");
+                }
             });
 
         public List<string> ChapterTitles = new List<string>();
@@ -2445,14 +2480,6 @@ namespace LitGe.Pages
         {
             //_bookContent = new Memory<char>(content.ToCharArray());
             _bookContent = content;
-            try
-            {
-                File.WriteAllText("/Users/elene/Desktop/LitGe_Fixed_Prototype/LitGe/book_content.txt", content);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Debug.WriteLine($"Failed to write debug file: {ex.Message}");
-            }
         }
 
         public void InitializeDimensions(double width, double height)
@@ -2562,7 +2589,19 @@ namespace LitGe.Pages
             {
                 MainThread.InvokeOnMainThreadAsync(() =>
                 {
-                    var window = UIKit.UIApplication.SharedApplication.KeyWindow;
+                    UIKit.UIWindow? window = null;
+                    if (OperatingSystem.IsIOSVersionAtLeast(13))
+                    {
+                        window = UIKit.UIApplication.SharedApplication.ConnectedScenes
+                            .OfType<UIKit.UIWindowScene>()
+                            .SelectMany(s => s.Windows)
+                            .FirstOrDefault(w => w.IsKeyWindow)
+                            ?? UIKit.UIApplication.SharedApplication.ConnectedScenes
+                                .OfType<UIKit.UIWindowScene>()
+                                .SelectMany(s => s.Windows)
+                                .FirstOrDefault();
+                    }
+                    window ??= UIKit.UIApplication.SharedApplication.KeyWindow;
                     if (window != null)
                     {
                         safeAreaBottom = window.SafeAreaInsets.Bottom;

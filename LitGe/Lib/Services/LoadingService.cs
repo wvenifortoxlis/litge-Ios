@@ -1,4 +1,4 @@
-﻿using LitGe.Pages;
+using LitGe.Pages;
 using Mopups.Interfaces;
 using Mopups.Services;
 using System;
@@ -20,12 +20,29 @@ namespace LitGe.Lib.Services
 
         public async void Dispose()
         {
-            await _navigation.PopAsync();
+            try
+            {
+                if (_navigation.PopupStack.Count > 0)
+                {
+                    await _navigation.PopAsync();
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"LoadingService.Dispose skipped: {ex.Message}");
+            }
         }
 
         public async Task<IDisposable> Show()
         {
-            await _navigation.PushAsync(new Loading(), true);
+            try
+            {
+                await _navigation.PushAsync(new Loading(), true);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"LoadingService.Show skipped: {ex.Message}");
+            }
             return this;
         }
     }
