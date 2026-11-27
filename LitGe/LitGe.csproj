@@ -33,9 +33,9 @@
 
 		<!-- Versions -->
 		<ApplicationDisplayVersion>2.8.1</ApplicationDisplayVersion>
-		<ApplicationVersion>135</ApplicationVersion>
+		<ApplicationVersion>136</ApplicationVersion>
 
-		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">12.3</SupportedOSPlatformVersion>
+		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">15.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">21.0</SupportedOSPlatformVersion>
 		<SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">10.0.17763.0</SupportedOSPlatformVersion>
@@ -55,7 +55,7 @@
 	  <ApplicationDisplayVersion>2.8.1</ApplicationDisplayVersion>
 	  <ApplicationId>com.litge.app</ApplicationId>
 	  <AndroidTargetSdkVersion>34</AndroidTargetSdkVersion>
-	  <ApplicationVersion>135</ApplicationVersion>
+	  <ApplicationVersion>136</ApplicationVersion>
 	</PropertyGroup>
 
 	<PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|net8.0-android|AnyCPU'">
@@ -126,6 +126,7 @@
 
 	<ItemGroup>
 	  <None Remove="Resources\AppIcon\appicon.png" />
+	  <None Remove="Resources\AppIcon\appicon_ios.png" />
 	  <None Remove="resources\images\alert.svg" />
 	  <None Remove="resources\images\back_arrow.svg" />
 	  <None Remove="resources\images\back_arrow_black.svg" />
@@ -261,7 +262,8 @@
 
 
 	<ItemGroup>
-	  <MauiIcon Include="Resources\AppIcon\appicon.png" />
+	  <MauiIcon Include="Resources\AppIcon\appicon_ios.png" Link="Resources\AppIcon\appicon.png" Color="#7AC04F" Condition="$(TargetFramework.Contains('-ios'))" />
+	  <MauiIcon Include="Resources\AppIcon\appicon.png" Condition="!$(TargetFramework.Contains('-ios'))" />
 	</ItemGroup>
 
 
@@ -269,5 +271,161 @@
 	  <MauiSplashScreen Include="Resources\Splash\subtract.svg" Color="#80C554" />
 	  <LinkerRootDescriptor Include="LinkerConfig.xml" />
 	</ItemGroup>
+
+	<UsingTask TaskName="StripIosIconAlphaTask" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+	  <ParameterGroup>
+	    <IconFolder ParameterType="System.String" Required="true" />
+	  </ParameterGroup>
+	  <Task>
+	    <Reference Include="$(NuGetPackageRoot)sharpziplib/1.4.2/lib/netstandard2.0/ICSharpCode.SharpZipLib.dll" />
+	    <Using Namespace="System" />
+	    <Using Namespace="System.Collections.Generic" />
+	    <Using Namespace="System.IO" />
+	    <Using Namespace="ICSharpCode.SharpZipLib.Zip.Compression" />
+	    <Using Namespace="ICSharpCode.SharpZipLib.Zip.Compression.Streams" />
+	    <Code Type="Fragment" Language="cs"><![CDATA[
+if (!Directory.Exists(IconFolder)) return true;
+
+static uint ReadBE32(byte[] buf, int off) =>
+    ((uint)buf[off] << 24) | ((uint)buf[off + 1] << 16) | ((uint)buf[off + 2] << 8) | buf[off + 3];
+
+static void WriteBE32(Stream s, uint v)
+{
+    s.WriteByte((byte)(v >> 24));
+    s.WriteByte((byte)(v >> 16));
+    s.WriteByte((byte)(v >> 8));
+    s.WriteByte((byte)v);
+}
+
+static uint Crc32(byte[] type, byte[] data)
+{
+    uint crc = 0xffffffffu;
+    foreach (byte b in type)
+    {
+        crc ^= b;
+        for (int k = 0; k < 8; k++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xedb88320u : crc >> 1;
+    }
+    foreach (byte b in data)
+    {
+        crc ^= b;
+        for (int k = 0; k < 8; k++) crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xedb88320u : crc >> 1;
+    }
+    return crc ^ 0xffffffffu;
+}
+
+static void WriteChunk(Stream s, string tag, byte[] data)
+{
+    byte[] tb = System.Text.Encoding.ASCII.GetBytes(tag);
+    WriteBE32(s, (uint)data.Length);
+    s.Write(tb, 0, 4);
+    if (data.Length > 0) s.Write(data, 0, data.Length);
+    WriteBE32(s, Crc32(tb, data));
+}
+
+static byte Paeth(byte a, byte b, byte c)
+{
+    int p = a + b - c;
+    int pa = Math.Abs(p - a), pb = Math.Abs(p - b), pc = Math.Abs(p - c);
+    return (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+}
+
+foreach (string path in Directory.GetFiles(IconFolder, "*.png"))
+{
+    byte[] raw = File.ReadAllBytes(path);
+    if (raw.Length < 33) continue;
+    int pos = 8, w = 0, h = 0;
+    byte bd = 0, ct = 0;
+    using var idat = new MemoryStream();
+    while (pos + 12 <= raw.Length)
+    {
+        int ln = (int)ReadBE32(raw, pos);
+        string tag = System.Text.Encoding.ASCII.GetString(raw, pos + 4, 4);
+        if (tag == "IHDR" && ln >= 13)
+        {
+            w = (int)ReadBE32(raw, pos + 8);
+            h = (int)ReadBE32(raw, pos + 12);
+            bd = raw[pos + 16];
+            ct = raw[pos + 17];
+        }
+        else if (tag == "IDAT")
+        {
+            idat.Write(raw, pos + 8, ln);
+        }
+        pos += 12 + ln;
+    }
+    if (ct != 6 || bd != 8 || w <= 0 || h <= 0) continue;
+
+    idat.Position = 0;
+    byte[] dec;
+    using (var z = new InflaterInputStream(idat))
+    using (var ms = new MemoryStream())
+    {
+        z.CopyTo(ms);
+        dec = ms.ToArray();
+    }
+
+    int stride = w * 4;
+    byte[] pixels = new byte[h * stride];
+    using var rgbRows = new MemoryStream(h * (w * 3 + 1));
+    for (int y = 0; y < h; y++)
+    {
+        int inOff = y * (stride + 1);
+        byte ftype = dec[inOff];
+        int outOff = y * stride, prevOff = (y - 1) * stride;
+        for (int x = 0; x < stride; x++)
+        {
+            byte a = x >= 4 ? pixels[outOff + x - 4] : (byte)0;
+            byte b = y > 0 ? pixels[prevOff + x] : (byte)0;
+            byte c = (y > 0 && x >= 4) ? pixels[prevOff + x - 4] : (byte)0;
+            byte v = dec[inOff + 1 + x];
+            if (ftype == 1) v = (byte)(v + a);
+            else if (ftype == 2) v = (byte)(v + b);
+            else if (ftype == 3) v = (byte)(v + ((a + b) >> 1));
+            else if (ftype == 4) v = (byte)(v + Paeth(a, b, c));
+            pixels[outOff + x] = v;
+        }
+        rgbRows.WriteByte(0);
+        for (int x = 0; x < stride; x += 4)
+        {
+            rgbRows.WriteByte(pixels[outOff + x]);
+            rgbRows.WriteByte(pixels[outOff + x + 1]);
+            rgbRows.WriteByte(pixels[outOff + x + 2]);
+        }
+    }
+
+    byte[] compressed;
+    using (var outZ = new MemoryStream())
+    {
+        using (var zs = new DeflaterOutputStream(outZ, new Deflater(Deflater.BEST_COMPRESSION)))
+        {
+            zs.IsStreamOwner = false;
+            byte[] buf = rgbRows.ToArray();
+            zs.Write(buf, 0, buf.Length);
+            zs.Finish();
+        }
+        compressed = outZ.ToArray();
+    }
+
+    using var outPng = new MemoryStream();
+    outPng.Write(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, 0, 8);
+    var ihdr = new byte[13];
+    ihdr[0] = (byte)(w >> 24); ihdr[1] = (byte)(w >> 16); ihdr[2] = (byte)(w >> 8); ihdr[3] = (byte)w;
+    ihdr[4] = (byte)(h >> 24); ihdr[5] = (byte)(h >> 16); ihdr[6] = (byte)(h >> 8); ihdr[7] = (byte)h;
+    ihdr[8] = 8; ihdr[9] = 2; ihdr[10] = 0; ihdr[11] = 0; ihdr[12] = 0;
+    WriteChunk(outPng, "IHDR", ihdr);
+    WriteChunk(outPng, "IDAT", compressed);
+    WriteChunk(outPng, "IEND", Array.Empty<byte>());
+    File.WriteAllBytes(path, outPng.ToArray());
+}
+]]></Code>
+	  </Task>
+	</UsingTask>
+
+	<Target Name="StripIosAppIconAlpha"
+	        AfterTargets="ResizetizeImages"
+	        BeforeTargets="CompileImageAssets;_CompileImageAssets"
+	        Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' And '$(DisableResizetizer)' != 'true'">
+	  <StripIosIconAlphaTask IconFolder="$(_MauiIntermediateImages)Assets.xcassets\appicon.appiconset" />
+	</Target>
 
 </Project>
