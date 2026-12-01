@@ -103,11 +103,13 @@ namespace LitGe.Pages
                         Console.WriteLine($"DEBUG_REGISTER: General registration failure: {registerEx.Message}");
                     }
 
+                    await _loadingService.HideAsync();
                     await Shell.Current.GoToAsync($"//{nameof(BooksPage)}");
                 }
             }
             catch (Exception ex)
             {
+                await _loadingService.HideAsync();
                 Console.WriteLine($"DEBUG_LOGIN_ERROR: {ex.Message}");
                 if (ex.InnerException != null)
                 {
@@ -131,8 +133,8 @@ namespace LitGe.Pages
             }
             finally
             {
+                await _loadingService.HideAsync();
                 button.IsEnabled = true;
-                ((LoadingService)_loadingService).Dispose();
             }
         }
 

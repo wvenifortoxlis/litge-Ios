@@ -10,6 +10,8 @@
         BackgroundColor="WhiteSmoke"
         CornerRadius="20"
         HeightRequest="150"
+        HorizontalOptions="Center"
+        VerticalOptions="Center"
         WidthRequest="150">
         <VerticalStackLayout
             HorizontalOptions="Center"

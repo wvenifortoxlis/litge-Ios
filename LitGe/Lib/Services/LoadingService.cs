@@ -18,7 +18,7 @@ namespace LitGe.Lib.Services
             _navigation = MopupService.Instance;
         }
 
-        public async void Dispose()
+        public async Task HideAsync()
         {
             try
             {
@@ -29,8 +29,13 @@ namespace LitGe.Lib.Services
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"LoadingService.Dispose skipped: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"LoadingService.HideAsync skipped: {ex.Message}");
             }
+        }
+
+        public async void Dispose()
+        {
+            await HideAsync();
         }
 
         public async Task<IDisposable> Show()
@@ -50,5 +55,6 @@ namespace LitGe.Lib.Services
     public interface ILoadingService
     {
         Task<IDisposable> Show();
+        Task HideAsync();
     }
 }

@@ -135,7 +135,7 @@
                 x:Name="LoginButton"
                 Clicked="LoginButton_Clicked"
                 FontSize="Large"
-                HorizontalOptions="FillAndExpand"
+                HorizontalOptions="Fill"
                 Text="შესვლა"
                 TextColor="{DynamicResource TextColor}">
                 <Button.Triggers>

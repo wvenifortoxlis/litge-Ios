@@ -7,10 +7,16 @@
     xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
     BackgroundColor="White"
     Shell.BackgroundColor="White"
-    Shell.NavBarHasShadow="False">
+    Shell.NavBarHasShadow="False"
+    Shell.NavBarIsVisible="False">
 
-    <Shell.TitleView>
-        <Grid ColumnDefinitions="*,5*,*">
+    <Grid RowDefinitions="Auto,*">
+        <Grid
+            Grid.Row="0"
+            HeightRequest="56"
+            Padding="16,0"
+            BackgroundColor="White"
+            ColumnDefinitions="48,*,48">
             <Grid Grid.Column="0">
                 <Grid.GestureRecognizers>
                     <TapGestureRecognizer Tapped="TapGestureRecognizer_Tapped" />
@@ -21,6 +27,7 @@
                     HeightRequest="24"
                     HorizontalOptions="Start"
                     Source="search"
+                    VerticalOptions="Center"
                     WidthRequest="24">
                     <Image.GestureRecognizers>
                         <TapGestureRecognizer Tapped="search_Clicked" />
@@ -44,7 +51,9 @@
                     x:Name="filter"
                     Aspect="AspectFit"
                     HeightRequest="25"
+                    HorizontalOptions="End"
                     Source="grid_icon"
+                    VerticalOptions="Center"
                     WidthRequest="25">
                     <Image.GestureRecognizers>
                         <TapGestureRecognizer Tapped="filter_Clicked" />
@@ -52,8 +61,7 @@
                 </Image>
             </Grid>
         </Grid>
-    </Shell.TitleView>
-    <RefreshView Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
+        <RefreshView Grid.Row="1" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
         <Grid toolkit:StateContainer.CurrentState="{Binding State}">
             <toolkit:StateContainer.StateViews>
                 <CollectionView
@@ -178,8 +186,6 @@
                                         TextColor="{DynamicResource DarkerTextColor}" />
 
                                     <Label
-                                        Grid.Row="1"
-                                        Grid.Column="1"
                                         FontSize="Subtitle"
                                         Opacity=".8"
                                         Text="{Binding Author}"
@@ -188,23 +194,28 @@
                                 </VerticalStackLayout>
                                 <Image
                                     Grid.Column="2"
-                                    Aspect="Center"
+                                    Aspect="AspectFit"
+                                    HeightRequest="28"
+                                    HorizontalOptions="Center"
                                     IsVisible="{Binding IsDownloaded}"
-                                    Opacity="2"
+                                    Opacity="1"
                                     Source="x_icon_circle_black"
-                                    TranslationY="-50">
+                                    VerticalOptions="Start"
+                                    WidthRequest="28">
                                     <Image.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="delete_icon_Clicked" />
                                     </Image.GestureRecognizers>
                                 </Image>
                                 <Image
                                     Grid.Column="2"
-                                    Aspect="Center"
+                                    Aspect="AspectFit"
+                                    HeightRequest="28"
+                                    HorizontalOptions="Center"
                                     IsVisible="{Binding NeedDownload}"
                                     Opacity=".5"
-                                    Scale="1.2"
                                     Source="download_chapter"
-                                    TranslationY="-50">
+                                    VerticalOptions="Start"
+                                    WidthRequest="28">
                                     <Image.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="download_icon_Clicked" />
                                     </Image.GestureRecognizers>
@@ -292,7 +303,8 @@
                 </Grid>
             </toolkit:StateContainer.StateViews>
         </Grid>
-    </RefreshView>
+        </RefreshView>
+    </Grid>
 
     <!--<if:If Condition="{Binding Empty}">
         <if:If.True>

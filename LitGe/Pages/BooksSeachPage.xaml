@@ -10,75 +10,53 @@
     Shell.BackgroundColor="White"
     Shell.ForegroundColor="Black"
     Shell.NavBarHasShadow="False"
+    Shell.NavBarIsVisible="False"
     Shell.TabBarIsVisible="False">
-    <Shell.TitleView>
-        <!--<SearchBar
-            x:Name="SearchBar"
-            IsTextPredictionEnabled="True"
-            Placeholder="წიგნის სათაური..."
-            SearchButtonPressed="SearchBar_SearchButtonPressed"
-            SearchCommand="{Binding PerformSearch}"
-            SearchCommandParameter="{Binding Text, Source={x:Reference SearchBar}}"
-            TextColor="{DynamicResource DarkerTextColor}"
-            VerticalOptions="Center" />-->
-        <Grid Padding="0,0,25,0" ColumnDefinitions=".2*,.8*">
-            <RoundRectangle
-                Grid.ColumnSpan="2"
-                CornerRadius="50"
-                Fill="{DynamicResource Background}" />
-            <Image
-                Grid.Column="0"
-                HeightRequest="18"
-                HorizontalOptions="Center"
-                Source="search.svg" />
-            <Entry
-                Grid.Column="1"
-                Margin="0,0,10,0"
-                ClearButtonVisibility="WhileEditing"
-                Keyboard="Text"
-                Placeholder="სათაური ან ავტორი ... "
-                PlaceholderColor="Black"
-                TextChanged="Entry_TextChanged"
-                TextColor="Black"
-                VerticalOptions="Center" />
-        </Grid>
-    </Shell.TitleView>
     <ContentPage.BindingContext>
         <local:BooksSearchViewModel />
     </ContentPage.BindingContext>
-    <!--<Grid RowDefinitions="*,9*">-->
-    <!--<Grid Grid.Row="0" ColumnDefinitions="*,6*">
-            <Grid Grid.Column="0">
-                <ImageButton
-                    x:Name="Back"
-                    Clicked="Back_Clicked"
-                    HeightRequest="24"
-                    Source="back_arrow_black.svg"
-                    WidthRequest="24" />
+    <Grid RowDefinitions="Auto,*">
+        <Grid
+            Grid.Row="0"
+            Padding="12,8,16,8"
+            ColumnDefinitions="44,*"
+            ColumnSpacing="8">
+            <ImageButton
+                x:Name="Back"
+                Grid.Column="0"
+                BackgroundColor="Transparent"
+                Clicked="Back_Clicked"
+                HeightRequest="24"
+                HorizontalOptions="Center"
+                Source="back_arrow_black.svg"
+                VerticalOptions="Center"
+                WidthRequest="24" />
+            <Grid Grid.Column="1" ColumnDefinitions="40,*" HeightRequest="44">
+                <RoundRectangle
+                    Grid.ColumnSpan="2"
+                    CornerRadius="22"
+                    Fill="{DynamicResource Background}" />
+                <Image
+                    Grid.Column="0"
+                    HeightRequest="18"
+                    HorizontalOptions="Center"
+                    Source="search.svg"
+                    VerticalOptions="Center" />
+                <Entry
+                    Grid.Column="1"
+                    Margin="0,0,12,0"
+                    ClearButtonVisibility="WhileEditing"
+                    Keyboard="Text"
+                    Placeholder="სათაური ან ავტორი ... "
+                    PlaceholderColor="Black"
+                    TextChanged="Entry_TextChanged"
+                    TextColor="Black"
+                    VerticalOptions="Center" />
             </Grid>
-            <Grid Grid.Column="1">
-                <Frame
-                    Margin="0,0,10,0"
-                    Padding="0,5"
-                    BackgroundColor="#dbdbdb"
-                    BorderColor="Transparent"
-                    CornerRadius="40"
-                    VerticalOptions="Center">
-                    <SearchBar
-                        x:Name="SearchBar"
-                        CancelButtonColor="Black"
-                        Placeholder="წიგნის სათაური..."
-                        SearchButtonPressed="SearchBar_SearchButtonPressed"
-                        SearchCommand="{Binding PerformSearch}"
-                        SearchCommandParameter="{Binding Text, Source={x:Reference SearchBar}}"
-                        TextColor="{DynamicResource DarkerTextColor}"
-                        VerticalOptions="Center" />
-                </Frame>
-            </Grid>
-        </Grid>-->
-    <!--<Grid Grid.Row="1">-->
+        </Grid>
     <ListView
-        Margin="0,20,0,0"
+        Grid.Row="1"
+        Margin="0,10,0,0"
         ItemSelected="ListView_ItemSelected"
         ItemsSource="{Binding Books}"
         RowHeight="100"
@@ -109,6 +87,5 @@
             </DataTemplate>
         </ListView.ItemTemplate>
     </ListView>
-    <!--</Grid>
-    </Grid>-->
+    </Grid>
 </ContentPage>

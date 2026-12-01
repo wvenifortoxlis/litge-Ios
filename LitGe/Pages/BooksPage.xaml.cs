@@ -359,7 +359,6 @@ namespace LitGe.Pages
             try
             {
                 State = BOOKS_PAGE_STATES.Loading;
-                IsRefreshing = true;
                 _isLoading = true;
                 
                 string[] availableBooks = [];
@@ -404,13 +403,10 @@ namespace LitGe.Pages
                 booksFromdb.ForEach(b => previousBooks.Add(b));
                 booksFromServer.ForEach(book => previousBooks.Add(book));
 
-                MainThread.BeginInvokeOnMainThread(() => {
-                    Books.Clear();
-                });
-
                 if (previousBooks.Count == 0)
                 {
                     MainThread.BeginInvokeOnMainThread(() => {
+                        Books.Clear();
                         Empty = true;
                         State = BOOKS_PAGE_STATES.Empty;
                     });
