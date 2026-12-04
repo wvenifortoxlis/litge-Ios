@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
@@ -341,12 +341,15 @@ namespace LitGe.Pages
 
         private void _statemachine_StateChanged(object? sender, BookItem e)
         {
-            int indexOfthatBook = Books.IndexOf(e);
-            if (indexOfthatBook > 0)
+            MainThread.BeginInvokeOnMainThread(() =>
             {
-                Books.RemoveAt(indexOfthatBook);
-                Books.Insert(0, e);
-            }
+                int indexOfthatBook = Books.IndexOf(e);
+                if (indexOfthatBook > 0)
+                {
+                    Books.RemoveAt(indexOfthatBook);
+                    Books.Insert(0, e);
+                }
+            });
         }
 
         public async void LoadCollection()
@@ -355,6 +358,12 @@ namespace LitGe.Pages
             {
                 return;
             }
+
+            BOOKS_PAGE_STATES previousLayoutState =
+                State == BOOKS_PAGE_STATES.Vertical
+                    ? BOOKS_PAGE_STATES.Vertical
+                    : BOOKS_PAGE_STATES.Horizontal;
+            bool isEmpty = false;
 
             try
             {
@@ -405,6 +414,7 @@ namespace LitGe.Pages
 
                 if (previousBooks.Count == 0)
                 {
+                    isEmpty = true;
                     MainThread.BeginInvokeOnMainThread(() => {
                         Books.Clear();
                         Empty = true;
@@ -461,7 +471,10 @@ namespace LitGe.Pages
                 MainThread.BeginInvokeOnMainThread(() => {
                     _isLoading = false;
                     IsRefreshing = false;
-                    State = BOOKS_PAGE_STATES.Horizontal;
+                    if (!isEmpty)
+                    {
+                        State = previousLayoutState;
+                    }
                 });
             }
         }
