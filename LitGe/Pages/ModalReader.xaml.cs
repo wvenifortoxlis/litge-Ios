@@ -1114,6 +1114,12 @@ namespace LitGe.Pages
         private void Vm_ScrollRequested(int index)
         {
             // Force scroll on Main Thread
+            if (MainThread.IsMainThread)
+            {
+                try { Carousel.ScrollTo(index, animate: false); } catch { }
+                return;
+            }
+
             MainThread.BeginInvokeOnMainThread(() => {
                 try {
                     Carousel.ScrollTo(index, animate: false);
@@ -1541,6 +1547,8 @@ namespace LitGe.Pages
     public class ModalReaderViewModel : INotifyPropertyChanged, IDisposable
     {
         public bool IsPopulatingContent { get; set; } = false;
+        private int _populateGeneration = 0;
+        private bool _hasInitialPopulation = false;
         public struct SearchItem
         {
             public int Page { get; set; }
@@ -1914,8 +1922,17 @@ namespace LitGe.Pages
         public string? FirstPage { get; set; }
 
         //public ObservableCollection<string> ParsedChapters { get; set; } = new ObservableCollection<string>();
-        public ObservableCollection<PageData> ParsedChapters { get; set; } =
+        private ObservableCollection<PageData> _parsedChapters =
             new ObservableCollection<PageData>();
+        public ObservableCollection<PageData> ParsedChapters
+        {
+            get => _parsedChapters;
+            set
+            {
+                _parsedChapters = value;
+                OnPropertyChanged();
+            }
+        }
 
         public Dictionary<int, string> Notes = new Dictionary<int, string>();
 
@@ -2033,14 +2050,15 @@ namespace LitGe.Pages
             get => _fontSize;
             set
             {
-                if (_fontSize == value || value <= 0)
+                int clamped = Math.Clamp(value, 10, 40);
+                if (_fontSize == clamped)
                     return;
-                _fontSize = value;
+                _fontSize = clamped;
 
                 OnPropertyChanged();
-                PopulateContent();
                 Task.Run(() =>
                 {
+                    PopulateContent();
                     BookManagement.ChangeBookState(new BookStateEventArgs(BookState, FontSize));
                     /*Guard
                         .AgainstNull(*/Provider.GetService<ResourceManager>()/*)*/
@@ -2564,14 +2582,18 @@ namespace LitGe.Pages
         public void PopulateContent(bool landscape = false)
         {
             // V17: SAFE RE-ENTRANCY PROTECTION
+            int generation = Interlocked.Increment(ref _populateGeneration);
             IsPopulatingContent = true;
             int oldPage = CurrentPage;
+            int oldTotalPages = Pages;
+            bool isInitialLoad = !_hasInitialPopulation || oldTotalPages <= 1;
 
             string[] files = Directory.GetFiles(FileSystem.AppDataDirectory);
             char[] bullshitChars = ['<', '/', '>', 'b', 'i'];
             if (!(_sreenWidth > 0) || !(_screenHeight > 0))
             {
-                IsPopulatingContent = false;
+                if (generation == _populateGeneration)
+                    IsPopulatingContent = false;
                 return;
             }
 
@@ -2587,7 +2609,7 @@ namespace LitGe.Pages
 #if IOS
             try
             {
-                MainThread.InvokeOnMainThreadAsync(() =>
+                void ReadSafeArea()
                 {
                     UIKit.UIWindow? window = null;
                     if (OperatingSystem.IsIOSVersionAtLeast(13))
@@ -2607,7 +2629,16 @@ namespace LitGe.Pages
                         safeAreaBottom = window.SafeAreaInsets.Bottom;
                         safeAreaTop = window.SafeAreaInsets.Top;
                     }
-                }).Wait();
+                }
+
+                if (MainThread.IsMainThread)
+                {
+                    ReadSafeArea();
+                }
+                else
+                {
+                    MainThread.InvokeOnMainThreadAsync(ReadSafeArea).Wait();
+                }
             }
             catch { safeAreaBottom = 34; safeAreaTop = 47; }
 #endif
@@ -2620,7 +2651,7 @@ namespace LitGe.Pages
 
             // V17.4: Guard against infinite loop if font is too big
             if (linesPerPage < 1) linesPerPage = 1;
-            int charsPerLine = (int)((_sreenWidth - 40) / avgCharWidth);
+            int charsPerLine = Math.Max(10, (int)((_sreenWidth - 40) / avgCharWidth));
 
             //StringBuilder page = new ();
 
@@ -2808,40 +2839,58 @@ namespace LitGe.Pages
             // Ensure we have at least one page if the book is totally empty (fallback)
             if (newPages.Count == 0) newPages.Add(new PageData());
 
+            if (generation != _populateGeneration)
+                return;
+
             // V17.2: CRITICAL - Update UI Collection on Main Thread
             // V17.3: DELAYED RESTORATION - Wait for UI to settle before restoring position
             MainThread.BeginInvokeOnMainThread(async () => {
-                ParsedChapters.Clear();
-                foreach (var page in newPages)
-                {
-                    ParsedChapters.Add(page);
-                }
+                if (generation != _populateGeneration)
+                    return;
+
+                ParsedChapters = new ObservableCollection<PageData>(newPages);
                 
                 // Update Page Count after UI update
-                Pages = ParsedChapters.Count;
+                Pages = newPages.Count;
 
                 // V17.3: Delay to allow CarouselView to digest new items
-                await Task.Delay(100);
+                await Task.Delay(120);
+                if (generation != _populateGeneration)
+                    return;
                 
                 // V17.4: Restore relative position safely
-                if (oldPage > 0)
+                if (oldPage > 0 && Pages > 0)
                 {
-                    int targetIndex = Math.Min(oldPage - 1, Pages - 1);
-                    if (targetIndex < 0) targetIndex = 0;
+                    int targetIndex;
+                    if (isInitialLoad)
+                    {
+                        targetIndex = Math.Clamp(oldPage - 1, 0, Pages - 1);
+                    }
+                    else
+                    {
+                        double progress = oldTotalPages > 1
+                            ? (double)(Math.Clamp(oldPage, 1, oldTotalPages) - 1) / (oldTotalPages - 1)
+                            : 0;
+                        targetIndex = Math.Clamp((int)Math.Round(progress * Math.Max(0, Pages - 1)), 0, Pages - 1);
+                    }
                     
                     // FIX V17.6: Imperative Scroll Command
                     // Bypasses binding/property changed mechanisms which are unreliable during layout thrashing
                     BookState.LastVisitedPage = targetIndex + 1;
                     this.CurrentPage = targetIndex + 1;
+                    OnPropertyChanged(nameof(LastVisitedPage));
                     
-                    // Fire the event to force the View to scroll
+                    // Fire the event to force the View to scroll while IsPopulatingContent is still true
                     ScrollRequested?.Invoke(targetIndex);
-                    
-                    // V17.1: XAML Binding on LastVisitedPage handles the Carousel scroll.
+                    await Task.Delay(60);
                 }
 
-                IsPopulatingContent = false;
-                OnPropertyChanged(nameof(CurrentPageDisplay));
+                if (generation == _populateGeneration)
+                {
+                    _hasInitialPopulation = true;
+                    IsPopulatingContent = false;
+                    OnPropertyChanged(nameof(CurrentPageDisplay));
+                }
             });
             
             Task.Run(() => PopulateSarchevi(newPages));
