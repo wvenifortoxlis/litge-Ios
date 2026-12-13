@@ -72,27 +72,34 @@ namespace LitGe.Pages
 
         private async void ImageButton_Clicked(object sender, EventArgs e)
         {
-            await Shell.Current.Navigation.PopModalAsync();
+            try
+            {
+                await Navigation.PopModalAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"BookmarksModal close failed: {ex.Message}");
+            }
         }
 
         private async void SarcheviList_ItemSelected(object sender, SelectedItemChangedEventArgs e)
         {
-            if (e.SelectedItem == null)
+            if (e.SelectedItem is not Bookmark selected)
             {
                 return;
             }
-            int page = ((Bookmark)e.SelectedItem).Page;
+            int page = selected.Page;
 
             ((ListView)sender).SelectedItem = null;
 
-            if (selectCallback != null)
+            try
             {
                 await Navigation.PopModalAsync();
-                selectCallback.Invoke(page - 1);
+                selectCallback?.Invoke(page - 1);
             }
-            else
+            catch (Exception ex)
             {
-                await Navigation.PopModalAsync();
+                System.Diagnostics.Debug.WriteLine($"BookmarksModal select failed: {ex.Message}");
             }
         }
 
@@ -104,9 +111,8 @@ namespace LitGe.Pages
             if (garbageBtn.BindingContext is not BookmarkedPage item)
                 return;
 
-            /*Guard
-                .AgainstNull(*/Provider.GetService<ResourceManager>()/*)*/
-                .OnBookmarkDeleted(
+            Provider.GetService<ResourceManager>()
+                ?.OnBookmarkDeleted(
                     this,
                     new ResourceManager.BookmarkDeleteEventArgs(_viewmodel.Title, item.Page)
                 );
@@ -123,8 +129,15 @@ namespace LitGe.Pages
             if (label.BindingContext is not BookmarkedPage item)
                 return;
 
-            await Navigation.PopModalAsync();
-            selectCallback?.Invoke(item.Page - 1);
+            try
+            {
+                await Navigation.PopModalAsync();
+                selectCallback?.Invoke(item.Page - 1);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"BookmarksModal bookmark tap failed: {ex.Message}");
+            }
         }
     }
 

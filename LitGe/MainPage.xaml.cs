@@ -54,14 +54,17 @@ namespace LitGe
             ResourceManager = resourceManager;
             resourceManager.StatusBarChangeRequestEvent += (sender, args) =>
             {
-                try
+                MainThread.BeginInvokeOnMainThread(() =>
                 {
-                    Behaviors.Add(args.NewBehavior);
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine($"StatusBarChangeRequestEvent failed: {ex.Message}");
-                }
+                    try
+                    {
+                        Behaviors.Add(args.NewBehavior);
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"StatusBarChangeRequestEvent failed: {ex.Message}");
+                    }
+                });
             };
         }
 
@@ -112,16 +115,32 @@ namespace LitGe
         {
             base.OnAppearing();
 
-            if (Preferences.Default.Get("logged", false))
+            try
             {
-                await Shell.Current.GoToAsync(nameof(Authenticator), true);
+                if (Preferences.Default.Get("logged", false) && Shell.Current != null)
+                {
+                    await Shell.Current.GoToAsync(nameof(Authenticator), true);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"MainPage.OnAppearing navigation failed: {ex.Message}");
             }
         }
 
         private async void LoginButton_Clicked(object sender, EventArgs e)
         {
-            await Shell.Current.GoToAsync(nameof(Authenticator), true);
-            //await Shell.Current.GoToAsync($"//{nameof(BooksPage)}", true);
+            try
+            {
+                if (Shell.Current != null)
+                {
+                    await Shell.Current.GoToAsync(nameof(Authenticator), true);
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"MainPage.LoginButton_Clicked navigation failed: {ex.Message}");
+            }
         }
 
     }

@@ -83,7 +83,14 @@ namespace LitGe.Pages
 
         private async void search_Clicked(object sender, EventArgs e)
         {
-            await Navigation.PushAsync(new BooksSeachPage(), true);
+            try
+            {
+                await Navigation.PushAsync(new BooksSeachPage(), true);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Search navigation failed: {ex.Message}");
+            }
         }
 
         private void filter_Clicked(object sender, EventArgs e)
@@ -128,7 +135,14 @@ namespace LitGe.Pages
 
         private async void TapGestureRecognizer_Tapped(object sender, TappedEventArgs e)
         {
-            await Navigation.PushAsync(new BooksSeachPage(), true);
+            try
+            {
+                await Navigation.PushAsync(new BooksSeachPage(), true);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Search tap navigation failed: {ex.Message}");
+            }
         }
 
         private void delete_icon_Clicked(object sender, EventArgs e)

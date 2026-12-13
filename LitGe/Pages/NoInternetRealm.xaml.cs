@@ -17,20 +17,36 @@ namespace LitGe.Pages
             base.OnAppearing();
             if (_isOpeningBook) return;
 
-            string bookString = Preferences.Default.Get(nameof(BookItem), "");
-            BookItem? book = JsonConvert.DeserializeObject<BookItem>(bookString);
+            try
+            {
+                string bookString = Preferences.Default.Get(nameof(BookItem), "");
+                BookItem? book = string.IsNullOrWhiteSpace(bookString)
+                    ? null
+                    : JsonConvert.DeserializeObject<BookItem>(bookString);
 
-            if (book == null)
+                if (book == null)
+                {
+                    noInternet.IsVisible = true;
+                }
+                else
+                {
+                    _isOpeningBook = true;
+                    noInternet.IsVisible = false;
+                    ModalReader modal = new ModalReader(book, true, true);
+
+                    if (Shell.Current != null)
+                    {
+                        await Shell.Current.Navigation.PushModalAsync(modal, true);
+                    }
+                }
+            }
+            catch (Exception ex)
             {
                 noInternet.IsVisible = true;
+                System.Diagnostics.Debug.WriteLine($"NoInternetRealm.OnAppearing error: {ex.Message}");
             }
-            else
+            finally
             {
-                _isOpeningBook = true;
-                noInternet.IsVisible = false;
-                ModalReader modal = new ModalReader(book, true, true);
-
-                await Shell.Current.Navigation.PushModalAsync(modal, true);
                 _isOpeningBook = false;
             }
         }

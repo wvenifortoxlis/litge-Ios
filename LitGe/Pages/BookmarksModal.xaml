@@ -39,7 +39,7 @@
                     x:Name="leftBox"
                     BackgroundColor="#9FE870"
                     HeightRequest="2"
-                    HorizontalOptions="FillAndExpand"
+                    HorizontalOptions="Fill"
                     VerticalOptions="End" />
             </Grid>
             <Grid Grid.Column="1">

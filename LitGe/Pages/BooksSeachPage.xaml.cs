@@ -31,7 +31,14 @@ namespace LitGe.Pages
 
         private async void Back_Clicked(object sender, EventArgs e)
         {
-            await Navigation.PopAsync();
+            try
+            {
+                await Navigation.PopAsync();
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Search back navigation failed: {ex.Message}");
+            }
         }
 
         private async void ListView_ItemSelected(object sender, SelectedItemChangedEventArgs e)
@@ -78,14 +85,27 @@ namespace LitGe.Pages
 
         private void Entry_TextChanged(object sender, TextChangedEventArgs e)
         {
-            if (e.NewTextValue.Length >= 3)
+            _searchTimer?.Stop();
+            _searchTimer?.Dispose();
+            _searchTimer = null;
+
+            string query = e.NewTextValue?.Trim() ?? string.Empty;
+            if (query.Length >= 3)
             {
-                _searchTimer = new Timer();
-                _searchTimer.Interval = 300;
-                _searchTimer.AutoReset = false;
+                _searchTimer = new Timer(300) { AutoReset = false };
                 _searchTimer.Elapsed += (s, a) =>
                 {
-                    _viewModel.FilterList(e.NewTextValue.Trim());
+                    MainThread.BeginInvokeOnMainThread(() =>
+                    {
+                        try
+                        {
+                            _viewModel.FilterList(query);
+                        }
+                        catch (Exception ex)
+                        {
+                            System.Diagnostics.Debug.WriteLine($"Search filter failed: {ex.Message}");
+                        }
+                    });
                 };
                 _searchTimer.Enabled = true;
             }

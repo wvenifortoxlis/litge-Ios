@@ -106,7 +106,7 @@ namespace LitGe.Lib.Services
 #if ANDROID
                 (Android.Provider.Settings.Secure.GetString(Android.App.Application.Context.ContentResolver, Android.Provider.Settings.Secure.AndroidId) ?? MimicDeviceId()).Replace("-", "").ToLower();
 #elif IOS
-                UIKit.UIDevice.CurrentDevice.IdentifierForVendor.AsString().Replace("-", "").ToLower();
+                (UIKit.UIDevice.CurrentDevice.IdentifierForVendor?.AsString() ?? MimicDeviceId()).Replace("-", "").ToLower();
 #else
                 MimicDeviceId().Replace("-", "").ToLower();
 #endif

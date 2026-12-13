@@ -36,6 +36,7 @@ namespace LitGe
 
             _statusBarConfigured = true;
 
+#if ANDROID
             try
             {
                 Behaviors.Add(
@@ -50,6 +51,7 @@ namespace LitGe
             {
                 System.Diagnostics.Debug.WriteLine($"AppShell StatusBarBehavior setup skipped: {ex.Message}");
             }
+#endif
         }
     }
 }

@@ -16,21 +16,37 @@ namespace LitGe.Pages
         {
             base.OnAppearing();
             if (_isOpeningBook) return;
-            
-            string bookString = Preferences.Default.Get(nameof(BookItem), "");
-            BookItem? book = JsonConvert.DeserializeObject<BookItem>(bookString);
 
-            if (book == null)
+            try
+            {
+                string bookString = Preferences.Default.Get(nameof(BookItem), "");
+                BookItem? book = string.IsNullOrWhiteSpace(bookString)
+                    ? null
+                    : JsonConvert.DeserializeObject<BookItem>(bookString);
+
+                if (book == null)
+                {
+                    emptyLabel.IsVisible = true;
+                }
+                else
+                {
+                    _isOpeningBook = true;
+                    emptyLabel.IsVisible = false;
+                    ModalReader modal = new ModalReader(book, true);
+
+                    if (Shell.Current != null)
+                    {
+                        await Shell.Current.Navigation.PushModalAsync(modal, true);
+                    }
+                }
+            }
+            catch (Exception ex)
             {
                 emptyLabel.IsVisible = true;
+                System.Diagnostics.Debug.WriteLine($"ReaderPage.OnAppearing error: {ex.Message}");
             }
-            else
+            finally
             {
-                _isOpeningBook = true;
-                emptyLabel.IsVisible = false;
-                ModalReader modal = new ModalReader(book, true);
-
-                await Shell.Current.Navigation.PushModalAsync(modal, true);
                 _isOpeningBook = false;
             }
         }
