@@ -63,12 +63,13 @@
                 </Image>
             </Grid>
         </Grid>
-        <RefreshView Grid.Row="1" Command="{Binding RefreshCommand}" IsRefreshing="{Binding IsRefreshing}">
-        <Grid toolkit:StateContainer.CurrentState="{Binding State}">
-            <toolkit:StateContainer.StateViews>
+        <Grid Grid.Row="1">
+            <RefreshView
+                Command="{Binding RefreshCommand}"
+                IsRefreshing="{Binding IsRefreshing}"
+                IsVisible="{Binding IsGridState}">
                 <CollectionView
                     x:Name="horizontal"
-                    toolkit:StateView.StateKey="Vertical"
                     Background="Transparent"
                     ItemsLayout="VerticalGrid,3"
                     ItemsSource="{Binding Books}"
@@ -88,20 +89,15 @@
                                             CachingEnabled="True"
                                             Uri="{Binding CoverImageUrl}" />
                                     </Image.Source>
-                                    <Image.Shadow>
-                                        <Shadow
-                                            Brush="Gray"
-                                            Opacity="0.5"
-                                            Radius="7"
-                                            Offset="5,10" />
-                                    </Image.Shadow>
                                 </Image>
                                 <Image
                                     Aspect="AspectFit"
+                                    HeightRequest="24"
                                     IsVisible="{Binding IsDownloaded}"
                                     Source="x_circle_black"
                                     TranslationX="35"
-                                    VerticalOptions="End">
+                                    VerticalOptions="End"
+                                    WidthRequest="24">
                                     <Image.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="delete_icon_Clicked" />
                                     </Image.GestureRecognizers>
@@ -109,11 +105,12 @@
 
                                 <Image
                                     Aspect="AspectFit"
+                                    HeightRequest="24"
                                     IsVisible="{Binding NeedDownload}"
-                                    Scale="1.2"
                                     Source="download_frame"
                                     TranslationX="35"
-                                    VerticalOptions="End">
+                                    VerticalOptions="End"
+                                    WidthRequest="24">
                                     <Image.GestureRecognizers>
                                         <TapGestureRecognizer Tapped="download_icon_Clicked" />
                                     </Image.GestureRecognizers>
@@ -132,9 +129,14 @@
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
                 </CollectionView>
+            </RefreshView>
+
+            <RefreshView
+                Command="{Binding RefreshCommand}"
+                IsRefreshing="{Binding IsRefreshing}"
+                IsVisible="{Binding IsListState}">
                 <CollectionView
                     x:Name="vertical"
-                    toolkit:StateView.StateKey="Horizontal"
                     Background="Transparent"
                     ItemsSource="{Binding Books}"
                     SelectionMode="None">
@@ -156,13 +158,6 @@
                                             CachingEnabled="True"
                                             Uri="{Binding CoverImageUrl}" />
                                     </Image.Source>
-                                    <Image.Shadow>
-                                        <Shadow
-                                            Brush="Gray"
-                                            Opacity="0.5"
-                                            Radius="7"
-                                            Offset="5,10" />
-                                    </Image.Shadow>
                                 </Image>
                                 <Image
                                     HeightRequest="32"
@@ -226,86 +221,77 @@
                         </DataTemplate>
                     </CollectionView.ItemTemplate>
                 </CollectionView>
+            </RefreshView>
 
-                <ScrollView toolkit:StateView.StateKey="Loading" VerticalScrollBarVisibility="Never">
-                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding LoadingMockContainer}">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate>
-                                <Grid
-                                    HeightRequest="150"
-                                    Margin="0,0,0,10"
-                                    Padding="20"
-                                    ColumnDefinitions="0.35*,0.65*">
-                                    <local:Skeleteon
-                                        BackgroundColor="LightGray"
-                                        CornerRadius="15"
-                                        HeightRequest="130"
-                                        HorizontalOptions="Start"
-                                        WidthRequest="100" />
-                                    <local:Skeleteon
-                                        Grid.Column="1"
-                                        BackgroundColor="LightGray"
-                                        CornerRadius="5"
-                                        HeightRequest="20"
-                                        VerticalOptions="Start" />
-                                    <local:Skeleteon
-                                        Grid.Column="1"
-                                        BackgroundColor="LightGray"
-                                        CornerRadius="5"
-                                        HeightRequest="20"
-                                        HorizontalOptions="Start"
-                                        TranslationY="40"
-                                        VerticalOptions="Start"
-                                        WidthRequest="100" />
-                                </Grid>
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </VerticalStackLayout>
-                </ScrollView>
+            <ScrollView IsVisible="{Binding IsLoadingState}" VerticalScrollBarVisibility="Never">
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding LoadingMockContainer}">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate>
+                            <Grid
+                                HeightRequest="150"
+                                Margin="0,0,0,10"
+                                Padding="20"
+                                ColumnDefinitions="0.35*,0.65*">
+                                <local:Skeleteon
+                                    BackgroundColor="LightGray"
+                                    CornerRadius="15"
+                                    HeightRequest="130"
+                                    HorizontalOptions="Start"
+                                    WidthRequest="100" />
+                                <local:Skeleteon
+                                    Grid.Column="1"
+                                    BackgroundColor="LightGray"
+                                    CornerRadius="5"
+                                    HeightRequest="20"
+                                    VerticalOptions="Start" />
+                                <local:Skeleteon
+                                    Grid.Column="1"
+                                    BackgroundColor="LightGray"
+                                    CornerRadius="5"
+                                    HeightRequest="20"
+                                    HorizontalOptions="Start"
+                                    TranslationY="40"
+                                    VerticalOptions="Start"
+                                    WidthRequest="100" />
+                            </Grid>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </ScrollView>
 
-                <Grid Padding="15,0" toolkit:StateView.StateKey="Empty">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+            <Grid Padding="15,0" IsVisible="{Binding IsEmptyState}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
 
-                    <VerticalStackLayout
-                        Grid.Row="0"
-                        Margin="0,10,0,0"
-                        HorizontalOptions="Center"
-                        VerticalOptions="Center">
-                        <Image
-                            HeightRequest="75"
-                            Source="empty_book.svg"
-                            WidthRequest="68" />
-                        <Label
-                            FontAttributes="Bold"
-                            FontAutoScalingEnabled="False"
-                            FontSize="Large"
-                            HorizontalTextAlignment="Center"
-                            Text="წიგნები არ გაქვთ"
-                            TextColor="{DynamicResource DarkerTextColor}" />
-                        <Button
-                            Margin="0,50,0,0"
-                            BackgroundColor="{DynamicResource DarkerBackground}"
-                            FontAttributes="Bold"
-                            FontAutoScalingEnabled="False"
-                            Text="შეიძინე ონლაინ"
-                            TextColor="{DynamicResource TextColor}"
-                            WidthRequest="210">
-                            <Button.Behaviors>
-                                <toolkit:TouchBehavior
-                                    Command="{Binding BuyOnlineCommand}"
-                                    DefaultAnimationDuration="100"
-                                    DefaultAnimationEasing="{x:Static Easing.CubicInOut}"
-                                    PressedOpacity="0.6"
-                                    PressedScale="0.95" />
-                            </Button.Behaviors>
-                        </Button>
-                    </VerticalStackLayout>
-                </Grid>
-            </toolkit:StateContainer.StateViews>
+                <VerticalStackLayout
+                    Grid.Row="0"
+                    Margin="0,10,0,0"
+                    HorizontalOptions="Center"
+                    VerticalOptions="Center">
+                    <Image
+                        HeightRequest="75"
+                        Source="empty_book.svg"
+                        WidthRequest="68" />
+                    <Label
+                        FontAttributes="Bold"
+                        FontAutoScalingEnabled="False"
+                        FontSize="Large"
+                        HorizontalTextAlignment="Center"
+                        Text="წიგნები არ გაქვთ"
+                        TextColor="{DynamicResource DarkerTextColor}" />
+                    <Button
+                        Margin="0,50,0,0"
+                        BackgroundColor="{DynamicResource DarkerBackground}"
+                        Command="{Binding BuyOnlineCommand}"
+                        FontAttributes="Bold"
+                        FontAutoScalingEnabled="False"
+                        Text="შეიძინე ონლაინ"
+                        TextColor="{DynamicResource TextColor}"
+                        WidthRequest="210" />
+                </VerticalStackLayout>
+            </Grid>
         </Grid>
-        </RefreshView>
     </Grid>
 
     <!--<if:If Condition="{Binding Empty}">

@@ -17,6 +17,22 @@ namespace LitGe.Pages
             _loadingService = new LoadingService();
         }
 
+        protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+        {
+            if (double.IsNaN(widthConstraint) || widthConstraint < 0) widthConstraint = 0;
+            if (double.IsNaN(heightConstraint) || heightConstraint < 0) heightConstraint = 0;
+            return base.MeasureOverride(widthConstraint, heightConstraint);
+        }
+
+        protected override Size ArrangeOverride(Rect bounds)
+        {
+            double x = double.IsFinite(bounds.X) ? bounds.X : 0;
+            double y = double.IsFinite(bounds.Y) ? bounds.Y : 0;
+            double w = double.IsFinite(bounds.Width) && bounds.Width >= 0 ? bounds.Width : 0;
+            double h = double.IsFinite(bounds.Height) && bounds.Height >= 0 ? bounds.Height : 0;
+            return base.ArrangeOverride(new Rect(x, y, w, h));
+        }
+
         private bool _isPasswordVisible = false;
 
         private async void LoginButton_Clicked(object sender, EventArgs e)

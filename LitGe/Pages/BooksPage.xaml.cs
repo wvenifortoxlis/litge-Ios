@@ -32,6 +32,22 @@ namespace LitGe.Pages
             BindingContext = _viewModel;
         }
 
+        protected override Size MeasureOverride(double widthConstraint, double heightConstraint)
+        {
+            if (double.IsNaN(widthConstraint) || widthConstraint < 0) widthConstraint = 0;
+            if (double.IsNaN(heightConstraint) || heightConstraint < 0) heightConstraint = 0;
+            return base.MeasureOverride(widthConstraint, heightConstraint);
+        }
+
+        protected override Size ArrangeOverride(Rect bounds)
+        {
+            double x = double.IsFinite(bounds.X) ? bounds.X : 0;
+            double y = double.IsFinite(bounds.Y) ? bounds.Y : 0;
+            double w = double.IsFinite(bounds.Width) && bounds.Width >= 0 ? bounds.Width : 0;
+            double h = double.IsFinite(bounds.Height) && bounds.Height >= 0 ? bounds.Height : 0;
+            return base.ArrangeOverride(new Rect(x, y, w, h));
+        }
+
         protected override void OnNavigatedTo(NavigatedToEventArgs args)
         {
             base.OnNavigatedTo(args);
@@ -329,9 +345,18 @@ namespace LitGe.Pages
                 {
                     _state = value;
                     OnPropertyChanged();
+                    OnPropertyChanged(nameof(IsLoadingState));
+                    OnPropertyChanged(nameof(IsListState));
+                    OnPropertyChanged(nameof(IsGridState));
+                    OnPropertyChanged(nameof(IsEmptyState));
                 }
             }
         }
+
+        public bool IsLoadingState => State == BOOKS_PAGE_STATES.Loading;
+        public bool IsListState => State == BOOKS_PAGE_STATES.Horizontal;
+        public bool IsGridState => State == BOOKS_PAGE_STATES.Vertical;
+        public bool IsEmptyState => State == BOOKS_PAGE_STATES.Empty;
         private int[] _loadingMockContainer = new int[5];
         public int[] LoadingMockContainer
         {
